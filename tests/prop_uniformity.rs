@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use rand::rngs::OsRng;
+use rand::{RngCore, rngs::OsRng};
 use ratatui::{Terminal, backend::TestBackend};
 use x25519_dalek::{PublicKey, StaticSecret};
 
@@ -79,7 +79,9 @@ fn elligator2_10000_samples_msb_branch_and_chi_square_uniformity() {
 #[test]
 fn elligator2_hybrid_x25519_key_agreement_matches_ephemeral_secret() {
     let mut rng = OsRng;
-    let recip_sk = StaticSecret::random_from_rng(rng);
+    let mut recip_seed = [0u8; 32];
+    rng.fill_bytes(&mut recip_seed);
+    let recip_sk = StaticSecret::from(recip_seed);
     let recip_pk = PublicKey::from(&recip_sk);
 
     let (eph_sk, repr) = elligator2_generate_ephemeral(&mut rng);
