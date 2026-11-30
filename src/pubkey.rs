@@ -9,7 +9,7 @@
 use std::path::Path;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
-use rand::rngs::OsRng;
+use rand::{RngCore, rngs::OsRng};
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -34,7 +34,9 @@ pub struct FubukiKeypair {
 
 /// Generate a fresh Curve25519 Hundi keypair and RFC 4880 ASCII-armored `.asc` public block.
 pub fn generate_keypair() -> FubukiKeypair {
-    let secret = StaticSecret::random_from_rng(OsRng);
+    let mut secret_seed = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(&mut *secret_seed);
+    let secret = StaticSecret::from(*secret_seed);
     let public = PublicKey::from(&secret);
 
     let mut sec_bytes = Zeroizing::new(secret.to_bytes());
