@@ -1,7 +1,6 @@
 //! Mode A packetization (`scatter`): emits interleaved wheat + CSPRNG chaff tuples.
 
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::Rng;
 use rand::seq::SliceRandom;
 use zeroize::Zeroize;
 
@@ -41,7 +40,7 @@ pub fn scatter_stream_with_window(
         return Err(FubukiError::InvalidRatio(ratio));
     }
 
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     let mut ns = [0u8; STREAM_SEED_LEN];
     rng.fill_bytes(&mut ns);
 

@@ -207,7 +207,7 @@ fn main() -> Result<()> {
         } => {
             let k_mac = if let Some(pk_spec) = pubkey {
                 let recip_pub = parse_public_key_spec(&pk_spec, Some(&authorized_keys))?;
-                let (sk_eph, repr) = elligator2_generate_ephemeral(&mut rand::rngs::OsRng);
+                let (sk_eph, repr) = elligator2_generate_ephemeral(&mut rand::rng());
                 let hs = compute_sender_handshake(&sk_eph, &recip_pub)?;
                 let chal = format_challenge_token(&repr);
                 eprintln!("Out-of-Band Mode A Hundi Challenge: {chal}");

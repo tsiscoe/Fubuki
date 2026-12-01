@@ -116,7 +116,7 @@ fn mode_a_rejects_wrong_key_and_unaligned_streams_and_passes_entropy_audit() {
     // High-entropy payloads (e.g., Meade exports / random keys) scattered with Mode A framing
     // must pass full Pearson chi-square uniformity with zero statistical framing bias.
     let mut high_entropy_payload = vec![0u8; 2048];
-    rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut high_entropy_payload);
+    rand::Rng::fill_bytes(&mut rand::rng(), &mut high_entropy_payload);
     let uniform_stream = scatter_stream(&high_entropy_payload, &key_a, 7).expect("scatter");
     let uniform_audit = audit_bytes(&uniform_stream);
     assert!(uniform_audit.detected_magic_signatures.is_empty());

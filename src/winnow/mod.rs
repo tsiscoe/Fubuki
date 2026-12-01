@@ -8,8 +8,7 @@ pub mod filter;
 pub mod scatter;
 
 use crate::{FubukiError, FubukiResult};
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::Rng;
 use subtle::ConstantTimeEq;
 use zeroize::{Zeroize, Zeroizing};
 
@@ -113,7 +112,7 @@ pub fn aont_package_encode(payload: &[u8]) -> Zeroizing<Vec<[u8; FRAME_WIDTH]>> 
     let payload_bytes_len = raw_frames.len() * FRAME_WIDTH;
 
     let mut r_pkg = Zeroizing::new([0u8; 32]);
-    OsRng.fill_bytes(&mut *r_pkg);
+    rand::rng().fill_bytes(&mut *r_pkg);
 
     let mut masked_bytes = Zeroizing::new(vec![0u8; payload_bytes_len]);
     let mut xof = blake3::Hasher::new_derive_key(DOMAIN_AONT_MASK)

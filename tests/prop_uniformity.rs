@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use rand::{RngCore, rngs::OsRng};
+use rand::Rng;
 use ratatui::{Terminal, backend::TestBackend};
 use x25519_dalek::{PublicKey, StaticSecret};
 
@@ -26,7 +26,7 @@ use fubuki::volume::{
 #[test]
 fn elligator2_10000_samples_msb_branch_and_chi_square_uniformity() {
     const SAMPLES: usize = 10_000;
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     let mut concat = Vec::with_capacity(SAMPLES * 32);
     let mut bit254_ones = 0usize;
     let mut bit255_ones = 0usize;
@@ -78,7 +78,7 @@ fn elligator2_10000_samples_msb_branch_and_chi_square_uniformity() {
 
 #[test]
 fn elligator2_hybrid_x25519_key_agreement_matches_ephemeral_secret() {
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     let mut recip_seed = [0u8; 32];
     rng.fill_bytes(&mut recip_seed);
     let recip_sk = StaticSecret::from(recip_seed);
@@ -559,7 +559,7 @@ fn fubuki_horde01_to_horde08_adversarial_hardening_gates() {
     assert_eq!(extracted_pk.as_bytes(), kp.public.as_bytes());
 
     // 3. FUBUKI-HORDE-04: Elligator2 8-torsion coset sampling eliminates Legendre symbol(u) == +1 distinguisher!
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     let mut legendre_pos = 0usize;
     let mut legendre_neg = 0usize;
     for _ in 0..512 {
