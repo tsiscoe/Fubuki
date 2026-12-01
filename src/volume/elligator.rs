@@ -7,7 +7,7 @@
 
 use curve25519_dalek::constants::EIGHT_TORSION;
 use curve25519_dalek::edwards::EdwardsPoint;
-use rand::{CryptoRng, RngCore};
+use rand::{CryptoRng, Rng};
 use subtle::ConstantTimeEq;
 use x25519_dalek::StaticSecret;
 use zeroize::Zeroize;
@@ -75,9 +75,7 @@ pub fn elligator2_matches_secret(repr: &[u8; 32], sk: &StaticSecret) -> bool {
 /// representative `repr: [u8; 32]` with randomized bits `254..=255` and uniform 8-torsion coset
 /// translation (`[8k]B + T_j`, `T_j in E[8]`), eliminating `[8]E` subgroup distinguishers while
 /// preserving exact X25519 shared secrets under clamped scalar multiplication (`[8 * sk_r]T_j = O`).
-pub fn elligator2_generate_ephemeral<R: RngCore + CryptoRng>(
-    rng: &mut R,
-) -> (StaticSecret, [u8; 32]) {
+pub fn elligator2_generate_ephemeral<R: Rng + CryptoRng>(rng: &mut R) -> (StaticSecret, [u8; 32]) {
     let a = Fe25519::from_u64(CURVE_A);
     let neg_two = -Fe25519::TWO;
 

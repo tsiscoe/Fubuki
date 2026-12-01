@@ -5,8 +5,7 @@
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use chrono::Utc;
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::Rng;
 use subtle::ConstantTimeEq;
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
@@ -82,7 +81,7 @@ pub fn blocks_needed_for_payload(payload_len: usize) -> usize {
 /// Sample an ephemeral Curve25519 keypair paired with a uniform 64-byte preamble
 /// `S_0 = Elligator2(R)[32] || Salt_256[32]`.
 pub fn generate_ephemeral_preamble() -> (StaticSecret, [u8; PREAMBLE_SIZE]) {
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     let (sk, repr) = elligator2_generate_ephemeral(&mut rng);
 
     let mut s0 = [0u8; PREAMBLE_SIZE];
@@ -91,10 +90,10 @@ pub fn generate_ephemeral_preamble() -> (StaticSecret, [u8; PREAMBLE_SIZE]) {
     (sk, s0)
 }
 
-/// Sample a uniform 64-byte preamble `S_0` directly from `OsRng` (`FUBUKI-HORDE-04`).
+/// Sample a uniform 64-byte preamble `S_0` directly from `rand::rng()` (`FUBUKI-HORDE-04`).
 pub fn generate_uniform_preamble() -> [u8; PREAMBLE_SIZE] {
     let mut s0 = [0u8; PREAMBLE_SIZE];
-    OsRng.fill_bytes(&mut s0);
+    rand::rng().fill_bytes(&mut s0);
     s0
 }
 
@@ -108,7 +107,7 @@ pub fn init_volume_bytes(total_blocks: u64) -> FubukiResult<Vec<u8>> {
     }
     let byte_len = container_byte_len(total_blocks)?;
     let mut buf = vec![0u8; byte_len];
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     rng.fill_bytes(&mut buf);
 
     let s0 = generate_uniform_preamble();
@@ -159,7 +158,7 @@ pub fn init_volume_dual_bytes(
 
         let byte_len = container_byte_len(total_blocks)?;
         let mut buf = vec![0u8; byte_len];
-        let mut rng = OsRng;
+        let mut rng = rand::rng();
         rng.fill_bytes(&mut buf);
         buf[0..PREAMBLE_SIZE].copy_from_slice(&s0);
         return Ok((buf, beta_duress, beta_sov));
@@ -277,7 +276,7 @@ fn init_volume_dual_pubkeys_with_spans(
 
         let byte_len = container_byte_len(total_blocks)?;
         let mut buf = vec![0u8; byte_len];
-        let mut rng = OsRng;
+        let mut rng = rand::rng();
         rng.fill_bytes(&mut buf);
         buf[0..PREAMBLE_SIZE].copy_from_slice(&s0);
         return Ok(DualPubkeyVolume {
@@ -383,13 +382,13 @@ fn encrypt_stride_block(
 ) -> FubukiResult<[u8; BLOCK_SIZE]> {
     let cipher = XChaCha20Poly1305::new((&keys.k_enc).into());
     let mut nonce_bytes = [0u8; BLOCK_NONCE_SIZE];
-    OsRng.fill_bytes(&mut nonce_bytes);
-    let nonce = XNonce::from_slice(&nonce_bytes);
+    rand::rng().fill_bytes(&mut nonce_bytes);
+    let nonce = XNonce::from(nonce_bytes);
     let aad = block_aad(block_idx, &keys.k_hdr);
 
     let ciphertext = cipher
         .encrypt(
-            nonce,
+            &nonce,
             Payload {
                 msg: plaintext.as_slice(),
                 aad: &aad,
@@ -419,13 +418,14 @@ fn decrypt_stride_block(
     }
 
     let cipher = XChaCha20Poly1305::new((&keys.k_enc).into());
-    let nonce = XNonce::from_slice(&block_bytes[0..BLOCK_NONCE_SIZE]);
+    let nonce = XNonce::try_from(&block_bytes[0..BLOCK_NONCE_SIZE])
+        .map_err(|_| FubukiError::AuthenticationFailed)?;
     let aad = block_aad(block_idx, &keys.k_hdr);
 
     let mut pt_vec = Zeroizing::new(
         cipher
             .decrypt(
-                nonce,
+                &nonce,
                 Payload {
                     msg: &block_bytes[BLOCK_NONCE_SIZE..BLOCK_SIZE],
                     aad: &aad,
@@ -568,7 +568,7 @@ pub fn seal_volume_with_modality_bytes(
 
     // Anchor block plaintext: 32B internal header + up to 4024B payload + CSPRNG slack padding.
     let mut pt0 = Zeroizing::new([0u8; BLOCK_PLAINTEXT_SIZE]);
-    OsRng.fill_bytes(&mut *pt0);
+    rand::rng().fill_bytes(&mut *pt0);
     pt0[0..8].copy_from_slice(&SLOT_MAGIC);
     pt0[8..16].copy_from_slice(&(payload.len() as u64).to_le_bytes());
     pt0[16..24].copy_from_slice(&created_unix_secs.to_le_bytes());
@@ -585,7 +585,7 @@ pub fn seal_volume_with_modality_bytes(
     for step in 1..needed_blocks {
         let block_idx = anchor + step as u64;
         let mut pt = Zeroizing::new([0u8; BLOCK_PLAINTEXT_SIZE]);
-        OsRng.fill_bytes(&mut *pt);
+        rand::rng().fill_bytes(&mut *pt);
         let take = (payload.len() - offset).min(BLOCK_PLAINTEXT_SIZE);
         pt[..take].copy_from_slice(&payload[offset..offset + take]);
         offset += take;
