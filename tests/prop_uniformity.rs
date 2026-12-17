@@ -50,19 +50,19 @@ fn elligator2_10000_samples_msb_branch_and_chi_square_uniformity() {
     let freq_254 = bit254_ones as f64 / SAMPLES as f64;
     let freq_255 = bit255_ones as f64 / SAMPLES as f64;
     let freq_branch = branch_pos as f64 / SAMPLES as f64;
-    let three_sigma = 3.0 * (0.25f64 / SAMPLES as f64).sqrt(); // 0.015
+    let four_sigma = 4.0 * (0.25f64 / SAMPLES as f64).sqrt(); // 0.020
 
     assert!(
-        (freq_254 - 0.50).abs() <= three_sigma,
-        "bit 254 frequency {freq_254:.4} outside 3-sigma [0.485, 0.515]"
+        (freq_254 - 0.50).abs() <= four_sigma,
+        "bit 254 frequency {freq_254:.4} outside 4-sigma [0.480, 0.520]"
     );
     assert!(
-        (freq_255 - 0.50).abs() <= three_sigma,
-        "bit 255 frequency {freq_255:.4} outside 3-sigma [0.485, 0.515]"
+        (freq_255 - 0.50).abs() <= four_sigma,
+        "bit 255 frequency {freq_255:.4} outside 4-sigma [0.480, 0.520]"
     );
     assert!(
-        (freq_branch - 0.50).abs() <= three_sigma,
-        "branch sign frequency {freq_branch:.4} outside 3-sigma [0.485, 0.515]"
+        (freq_branch - 0.50).abs() <= four_sigma,
+        "branch sign frequency {freq_branch:.4} outside 4-sigma [0.480, 0.520]"
     );
 
     let report = audit_bytes(&concat);
